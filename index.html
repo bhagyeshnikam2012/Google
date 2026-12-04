@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Clone - Acode</title>
+    <style>
+        /* CSS STYLING */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+        body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; background: #ffffff; color: #202124; transition: 0.3s; }
+        
+        /* Dark Mode */
+        body.dark { background: #202124; color: #e8eaed; }
+        body.dark .search-box { background: #303134; border-color: #5f6368; }
+        body.dark .search-box input { color: #e8eaed; }
+        body.dark button { background: #303134; border-color: #303134; color: #e8eaed; }
+        body.dark .result-url { color: #bdc1c6; }
+        body.dark .result-title { color: #8ab4f8; }
+        body.dark .result-desc { color: #bdc1c6; }
+        body.dark .add-box { background: #303134; border-color: #5f6368; }
+        body.dark .add-box input { background: #202124; color: #fff; border-color: #5f6368; }
+
+        /* Top Navigation */
+        .top-bar { width: 100%; display: flex; justify-content: flex-end; gap: 10px; padding: 15px 20px; }
+        .pill-btn { padding: 8px 14px; border-radius: 20px; font-size: 13px; border: 1px solid #dadce0; background: #f8f9fa; cursor: pointer; }
+
+        /* Search Area */
+        .search-container { margin-top: 12vh; width: 100%; max-width: 584px; text-align: center; padding: 0 20px; transition: margin 0.3s; }
+        .search-container.active { margin-top: 15px; }
+        
+        .logo { font-size: 4rem; font-weight: bold; letter-spacing: -2px; margin-bottom: 20px; user-select: none; }
+        .logo span:nth-child(1) { color: #4285F4; }
+        .logo span:nth-child(2) { color: #EA4335; }
+        .logo span:nth-child(3) { color: #FBBC05; }
+        .logo span:nth-child(4) { color: #4285F4; }
+        .logo span:nth-child(5) { color: #34A853; }
+        .logo span:nth-child(6) { color: #EA4335; }
+
+        .search-box { display: flex; align-items: center; width: 100%; border: 1px solid #dfe1e5; border-radius: 24px; padding: 12px 20px; background: #fff; }
+        .search-box:focus-within { box-shadow: 0 1px 6px rgba(32,33,36,0.28); border-color: transparent; }
+        .search-box input { flex: 1; border: none; outline: none; font-size: 16px; background: transparent; }
+
+        .buttons { margin-top: 22px; }
+        button { background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; font-size: 14px; margin: 0 4px; padding: 10px 16px; cursor: pointer; }
+        button:hover { border: 1px solid #dadce0; }
+
+        /* Add Custom Site Panel */
+        .add-box { display: none; width: 90%; max-width: 500px; margin-top: 20px; padding: 15px; border: 1px solid #dfe1e5; border-radius: 12px; background: #f8f9fa; text-align: left; }
+        .add-box input { width: 100%; padding: 8px; margin: 6px 0 12px; border: 1px solid #ccc; border-radius: 4px; }
+
+        /* Results */
+        .results-container { width: 100%; max-width: 650px; margin-top: 25px; padding: 0 20px 40px; text-align: left; }
+        .stats { font-size: 13px; color: #70757a; margin-bottom: 18px; }
+        .result-item { margin-bottom: 22px; }
+        .result-url { font-size: 13px; color: #202124; margin-bottom: 3px; word-break: break-all; }
+        .result-title { font-size: 19px; color: #1a0dab; text-decoration: none; display: block; margin-bottom: 4px; }
+        .result-title:hover { text-decoration: underline; }
+        .result-desc { font-size: 14px; color: #4d5156; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <button class="pill-btn" onclick="toggleAddPanel()">+ Add Website</button>
+        <button class="pill-btn" onclick="toggleTheme()">Dark Mode</button>
+    </div>
+
+    <!-- Add Website to Local Index -->
+    <div class="add-box" id="addBox">
+        <h3>Index a New Website</h3>
+        <input type="text" id="newTitle" placeholder="Website Title (e.g., My Portfolio)">
+        <input type="text" id="newUrl" placeholder="URL (e.g., https://example.com)">
+        <input type="text" id="newDesc" placeholder="Description">
+        <input type="text" id="newKeys" placeholder="Keywords (space separated)">
+        <button onclick="addWebsite()" style="background:#4285F4; color:white;">Save to Index</button>
+    </div>
+
+    <div class="search-container" id="searchContainer">
+        <div class="logo">
+            <span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search 'c++', 'html', 'acode', 'ai'..." autocomplete="off">
+        </div>
+        <div class="buttons">
+            <button onclick="performSearch()">Google Search</button>
+            <button onclick="luckySearch()">I'm Feeling Lucky</button>
+        </div>
+    </div>
+
+    <div class="results-container" id="resultsContainer"></div>
+
+    <script>
+        // Built-in Search Index Database (Stored in Browser LocalStorage)
+        const defaultPages = [
+            { title: "ISO C++ Official", url: "https://isocpp.org", desc: "Standard C++ foundation, news, and language documentation.", keys: "c++ cpp programming code backend" },
+            { title: "Acode Editor for Android", url: "https://acode.app", desc: "Lightweight yet powerful code editor and web IDE for Android.", keys: "acode android editor html css js" },
+            { title: "MDN Web Docs", url: "https://mozilla.org", desc: "Complete documentation for HTML, CSS, and JavaScript developers.", keys: "html css javascript web frontend" },
+            { title: "GitHub", url: "https://github.com", desc: "Host and review code, manage projects, and build software.", keys: "git code repository open source" },
+            { title: "Wikipedia", url: "https://wikipedia.org", desc: "The free encyclopedia that anyone can edit.", keys: "wiki encyclopedia facts knowledge" },
+            { title: "Stack Overflow", url: "https://stackoverflow.com", desc: "Public platform building the definitive collection of coding questions.", keys: "coding bugs answers help" }
+        ];
+
+        let searchDatabase = JSON.parse(localStorage.getItem('searchIndex')) || defaultPages;
+
+        const searchInput = document.getElementById('searchInput');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const searchContainer = document.getElementById('searchContainer');
+
+        function toggleTheme() { document.body.classList.toggle('dark'); }
+        function toggleAddPanel() {
+            const box = document.getElementById('addBox');
+            box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function addWebsite() {
+            const title = document.getElementById('newTitle').value.trim();
+            const url = document.getElementById('newUrl').value.trim();
+            const desc = document.getElementById('newDesc').value.trim();
+            const keys = document.getElementById('newKeys').value.trim().toLowerCase();
+
+            if (!title || !url) return alert("Title and URL are required!");
+            searchDatabase.push({ title, url, desc, keys });
+            localStorage.setItem('searchIndex', JSON.stringify(searchDatabase));
+            
+            document.getElementById('newTitle').value = '';
+            document.getElementById('newUrl').value = '';
+            document.getElementById('newDesc').value = '';
+            document.getElementById('newKeys').value = '';
+            toggleAddPanel();
+            alert("Website added to your search engine!");
+        }
+
+        searchInput.addEventListener('input', performSearch);
+        searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performSearch(); });
+
+        function performSearch() {
+            const query = searchInput.value.trim().toLowerCase();
+            if (!query) {
+                resultsContainer.innerHTML = '';
+                searchContainer.classList.remove('active');
+                return;
+            }
+
+            searchContainer.classList.add('active');
+            const start = performance.now();
+
+            // Search & Rank Algorithm
+            const results = searchDatabase.filter(item => 
+                item.title.toLowerCase().includes(query) ||
+                item.desc.toLowerCase().includes(query) ||
+                item.keys.includes(query)
+            );
+
+            const time = ((performance.now() - start) / 1000).toFixed(4);
+            resultsContainer.innerHTML = `<div class="stats">About ${results.length} results (${time} seconds)</div>`;
+
+            if (results.length === 0) {
+                resultsContainer.innerHTML += `<p>No results found for <strong>${query}</strong>.</p>`;
+                return;
+            }
+
+            results.forEach(item => {
+                resultsContainer.innerHTML += `
+                    <div class="result-item">
+                        <div class="result-url">${item.url}</div>
+                        <a href="${item.url}" class="result-title" target="_blank">${item.title}</a>
+                        <div class="result-desc">${item.desc}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function luckySearch() {
+            const query = searchInput.value.trim().toLowerCase();
+            const match = searchDatabase.find(item => item.title.toLowerCase().includes(query) || item.keys.includes(query));
+            if (match) window.open(match.url, '_blank');
+        }
+    </script>
+</body>
+</html>
